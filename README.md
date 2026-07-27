@@ -180,9 +180,8 @@ umap_emb, umap_model, pca_model = umapWithPCA(expression_data)
 
 ## 📧 Contact
 
-**Author**: Jiaqi Zhang  
-**Email**: jiaqi_zhang2@brown.edu  
-**Lab**: Computational Biology
+**Author**: Yilin Li  
+**Email**: 2113840@mail.nankai.edu.cn  
 
 ---
 
