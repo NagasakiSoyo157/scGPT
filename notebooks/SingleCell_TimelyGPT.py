@@ -13,40 +13,40 @@ import torch.nn as nn
 import torch.optim as optim
 import numpy as np
 import matplotlib
-matplotlib.use('Agg')  # 使用非交互式后端，避免显示问题
+matplotlib.use('Agg')  # Use non-interactive backend to avoid display issues
 import matplotlib.pyplot as plt
 import warnings
-# 彻底禁用matplotlib的字体警告
+# Suppress matplotlib font warnings
 warnings.filterwarnings('ignore')
 import logging
 logging.getLogger('matplotlib.font_manager').setLevel(logging.ERROR)
-# 简单设置，不指定特定字体
+# Basic font settings without specifying a particular font
 plt.rcParams['font.size'] = 10
 import time
 import torch.nn.functional as F
 import copy
 from tqdm import tqdm
 
-# --- 1. 导入 TimelyGPT 库和配置 ---
-# 将项目根目录添加到 Python 路径中
+# --- 1. Import TimelyGPT library and config ---
+# Add project root to Python path
 current_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(current_dir)
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# 导入 TimelyGPT CTS 版本的组件
+# Import TimelyGPT CTS components
 sys.path.insert(0, os.path.join(project_root, 'TimelyGPT_CTS'))
 from layers.configs import RetNetConfig
 from layers.Retention_layers import RetNetBlock
 
-# --- 2. 导入工具函数 (来自 scNODE 项目) ---
+# --- 2. Import utility functions (from scNODE project) ---
 sys.path.insert(0, project_root)
 from benchmark.BenchmarkUtils import loadSCData, tpSplitInd, splitBySpec
 from optim.evaluation import globalEvaluation
 from plotting.PlottingUtils import umapWithPCA
 
 
-# --- 3. 定义适配的 TimelyGPT 模型（用于细胞级别预测） ---
+# --- 3. Define adapted TimelyGPT model (for cell-level prediction) ---
 class TimelyGPT_CellLevel(nn.Module):
     """
     TimelyGPT for cell-level trajectory prediction.
@@ -57,21 +57,21 @@ class TimelyGPT_CellLevel(nn.Module):
     def __init__(self, config, latent_dim):
         super(TimelyGPT_CellLevel, self).__init__()
         
-        # 参数
+        # Parameters
         self.num_layers = config.num_layers
         self.d_model = config.d_model
         self.latent_dim = latent_dim
         
-        # 输入投影层
+        # Input projection layer
         self.input_projection = nn.Linear(latent_dim, config.d_model)
         
-        # 时间编码（学习的）
-        self.time_embedding = nn.Embedding(20, config.d_model)  # 支持最多20个时间点
+        # Learned time encoding
+        self.time_embedding = nn.Embedding(20, config.d_model)  # Supports up to 20 timepoints
         
-        # 堆叠的 RetNet blocks（使用固定衰减）
+        # Stacked RetNet blocks (with fixed decay)
         self.blocks = nn.ModuleList([RetNetBlock(config) for _ in range(self.num_layers)])
         
-        # 输出层
+        # Output layer
         self.ln_f = nn.LayerNorm(config.d_model)
         self.output_projection = nn.Linear(config.d_model, latent_dim)
         
@@ -103,7 +103,7 @@ class TimelyGPT_CellLevel(nn.Module):
         time_expanded = time_emb.unsqueeze(0).expand(n_cells, -1, -1)
         hidden_states = cell_expanded + time_expanded
         
-        # 通过 RetNet blocks
+        # Pass through RetNet blocks
         for block in self.blocks:
             block_outputs = block(
                 hidden_states,
@@ -116,7 +116,7 @@ class TimelyGPT_CellLevel(nn.Module):
             )
             hidden_states = block_outputs[0]  # [n_cells, n_timepoints, d_model]
         
-        # 输出投影
+        # Output projection
         outputs = self.ln_f(hidden_states)
         predictions = self.output_projection(outputs)  # [n_cells, n_timepoints, latent_dim]
         
@@ -257,7 +257,7 @@ def plotPredTestTime(true_umap, pred_umap, true_tps, pred_tps, test_tps_list, sa
         print(f"Figure saved to {save_path}")
     plt.close()
 
-# --- 配置 ---
+# --- Configuration ---
 DATA_NAME, SPLIT_TYPE = "zebrafish", "three_interpolation"
 LATENT_DIM = 64
 LATENT_COEFF = 1.0  # Regularization coefficient for latent trajectory smoothing (beta)
@@ -278,7 +278,7 @@ print(f"Latent smoothing coefficient: {LATENT_COEFF}")
 
 print("-"*70)
 print("2. DATA LOADING & PREPROCESSING")
-# --- 数据加载与预处理 ---
+# --- Data loading and preprocessing ---
 ann_data, cell_tps, cell_types, n_genes, n_tps, all_tps = loadSCData(DATA_NAME, SPLIT_TYPE)
 train_tps_idx, test_tps_idx = tpSplitInd(DATA_NAME, SPLIT_TYPE)
 data = ann_data.X
@@ -296,15 +296,15 @@ print(f"Test timepoints: {test_tps_idx}")
 
 print("-"*70)
 print("3. MODEL INITIALIZATION")
-# --- 模型实例化 (VAE + TimelyGPT) ---
+# --- Model instantiation (VAE + TimelyGPT) ---
 # 1. VAE model
 vae = VAE(n_genes, LATENT_DIM).to(DEVICE)
 
 # 2. TimelyGPT model (operates on latent space)
-# 关键设置：use_default_gamma=True → 使用固定衰减向量
+# Key setting: use_default_gamma=True -> use fixed decay vectors
 timely_gpt_config = RetNetConfig(
     num_layers=3,
-    num_heads=8,  # 必须能整除v_dim
+    num_heads=8,  # Must be divisible by v_dim
     d_model=LATENT_DIM,
     qk_dim=LATENT_DIM,
     v_dim=LATENT_DIM,
@@ -312,7 +312,7 @@ timely_gpt_config = RetNetConfig(
     use_bias_in_msr=False,
     use_bias_in_mlp=True,
     use_bias_in_msr_out=False,
-    use_default_gamma=True,  # ★ 关键：使用固定衰减（gamma = 1 - 2^(-5-i)）
+    use_default_gamma=True,  # Key: use fixed decay (gamma = 1 - 2^(-5-i))
     forward_impl='parallel'
 )
 timely_gpt_config.use_grad_ckp = False
@@ -517,7 +517,7 @@ if len(loss_list) > 0:
 
 print("-"*70)
 print("5. PREDICTION (Generative Augmentation of t0 Cells)")
-# --- 预测：从t0细胞的潜在分布中采样生成新细胞 ---
+# --- Prediction: sample from t0 cell latent distribution to create new cells ---
 print(f"Generatively augmenting t0 cells to create {N_PRED_CELLS} initial states...")
 model.eval()
 

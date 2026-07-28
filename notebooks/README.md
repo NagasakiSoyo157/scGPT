@@ -7,8 +7,11 @@ You can put preprocessed data in the `data` directory, otherwise, you should spe
 
 ## Model running
 
-- [1_SingleCell_scNODE.py](./1_SingleCell_scNODE.py): Run scNODE model.
-- [2_SingleCell_PRESCIENT.py](./2_SingleCell_PRESCIENT.py): Run PRESCIENT model.
-- [3_SingleCell_MIOFlow.py](./3_SingleCell_MIOFlow.py): Run MIOFlow model.
+- [SingleCell_scNODE.py](./SingleCell_scNODE.py): Run scNODE model.
+- [1_SingleCell_PRESCIENT.py](./1_SingleCell_PRESCIENT.py): Run PRESCIENT model.
+- [2_SingleCell_MIOFlow.py](./2_SingleCell_MIOFlow.py): Run MIOFlow model.
+- [3_SingleCell_TrajGPT.py](./3_SingleCell_TrajGPT.py): Run TrajGPT model.
+- [SingleCell_TimelyGPT.py](./SingleCell_TimelyGPT.py): Run TimelyGPT model.
+- [scTimelyGPT.py](./scTimelyGPT.py): Spatiotemporal TimelyGPT (autoregressive, spatial coordinates).
 
 Comparison of predictions are provided in [../plotting/Compare_SingleCell_Predictions.py](../plotting/Compare_SingleCell_Predictions.py).
